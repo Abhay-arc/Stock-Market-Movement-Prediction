@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIFTY-Pulse AI — Stock Market Movement Prediction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#predictor" class="brand">
+        <span class="brand-mark">NP</span>
+        <div>
+          <span class="brand-title">NIFTY-Pulse AI</span>
+          <span class="brand-sub">^NSEI Movement Prediction</span>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#predictor">Live Predictor</a>
+        <a href="#chart">Market & Signals</a>
+        <a href="#benchmark">Model Benchmark</a>
+        <a href="#eda">EDA Insights</a>
+        <a href="#team">Team</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="status-pill" id="apiStatusPill">
+          <span class="status-dot"></span>
+          <span id="apiStatusText">Connecting AI...</span>
+        </span>
+        <button type="button" class="btn btn-ghost" id="retrainBtn" title="Re-run GridSearchCV on NSEI_Featured.csv">
+          Retrain Models
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Banner -->
+    <section class="hero-strip">
+      <div class="hero-copy">
+        <div class="eyebrow">Supervised &amp; Unsupervised Learning • Course 24CAI0203</div>
+        <h1>Next-Day Market Direction Intelligence</h1>
+        <p>
+          Real-time binary classification (<strong class="text-up">UP / Bullish</strong> vs.
+          <strong class="text-down">DOWN / Bearish</strong>) powered by 6 GridSearchCV-tuned ML models
+          trained on 3,218 time-shifted NIFTY 50 (<code>^NSEI</code>) sessions with 50 engineered technical indicators.
+        </p>
+      </div>
+      <div class="hero-kpis" id="heroKpis">
+        <div class="kpi-card">
+          <span class="kpi-label">Best Precision Model</span>
+          <strong class="kpi-value" id="kpiBestModel">—</strong>
+          <span class="kpi-meta" id="kpiBestPrecision">Loading...</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Test Split Window</span>
+          <strong class="kpi-value" id="kpiTestSize">—</strong>
+          <span class="kpi-meta" id="kpiTestRange">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Engineered Features</span>
+          <strong class="kpi-value" id="kpiFeatureCount">50</strong>
+          <span class="kpi-meta">Zero-leakage 1d shifted</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live AI Prediction Studio -->
+    <section id="predictor" class="section">
+      <div class="section-header">
+        <div>
+          <h2>Live AI Prediction Studio</h2>
+          <p class="section-sub">Load a historical session, choose a market setup, or tune technical indicators to run live inference across all 6 models.</p>
+        </div>
+      </div>
+
+      <div class="predictor-grid">
+        <!-- Input Terminal -->
+        <div class="panel input-panel">
+          <div class="panel-header">
+            <h3>Market &amp; Technical Indicators</h3>
+            <button type="button" class="btn btn-sm btn-primary" id="predictBtn">Run AI Prediction</button>
+          </div>
+
+          <div class="preset-block">
+            <span class="field-label">Quick Market Scenarios</span>
+            <div class="preset-pills" id="scenarioPills"></div>
+          </div>
+
+          <div class="controls-row two-col">
+            <label class="field">
+              <span class="field-label">Load Historical Date (Test/Recent)</span>
+              <select id="dateSelect"></select>
+            </label>
+            <label class="field">
+              <span class="field-label">Primary Prediction Model</span>
+              <select id="modelSelect">
+                <option value="svm">SVM (Tuned) — Best Precision</option>
+                <option value="xgb">XGBoost (Tuned) — High Recall</option>
+                <option value="gb">Gradient Boosting (Tuned)</option>
+                <option value="knn">KNN (Tuned)</option>
+                <option value="lr">Logistic Regression (Tuned)</option>
+                <option value="rf">Random Forest (Tuned)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="sliders-grid">
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="inp_rsi_14">RSI (14)</label>
+                <input type="number" step="0.1" min="0" max="100" id="num_rsi_14" />
+              </div>
+              <input type="range" id="inp_rsi_14" min="5" max="95" step="0.5" />
+              <span class="hint">Oversold &lt;30 • Overbought &gt;70</span>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="inp_macd">MACD</label>
+                <input type="number" step="1" id="num_macd" />
+              </div>
+              <input type="range" id="inp_macd" min="-500" max="500" step="1" />
+              <span class="hint">Strongest predictive trend driver</span>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="inp_macd_signal">MACD Signal</label>
+                <input type="number" step="1" id="num_macd_signal" />
+              </div>
+              <input type="range" id="inp_macd_signal" min="-500" max="500" step="1" />
+              <span class="hint">9-day EMA of MACD line</span>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="inp_close">Close Price (INR)</label>
+                <input type="number" step="10" id="num_close" />
+              </div>
+              <input type="range" id="inp_close" min="15000" max="28000" step="10" />
+              <span class="hint">NIFTY 50 closing level</span>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="inp_ma_20">MA (20-Day)</label>
+                <input type="number" step="10" id="num_ma_20" />
+              </div>
+              <input type="range" id="inp_ma_20" min="15000" max="28000" step="10" />
+              <span class="hint">Short-term trend baseline</span>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="inp_volatility_10">Volatility (10d)</label>
+                <input type="number" step="0.05" min="0.1" max="5" id="num_volatility_10" />
+              </div>
+              <input type="range" id="inp_volatility_10" min="0.2" max="4.0" step="0.05" />
+              <span class="hint">Rolling 10-day return std dev</span>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="inp_bb_position">Bollinger Position</label>
+                <input type="number" step="0.02" min="-0.2" max="1.2" id="num_bb_position" />
+              </div>
+              <input type="range" id="inp_bb_position" min="0" max="1" step="0.01" />
+              <span class="hint">0 = Lower Band • 1 = Upper Band</span>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="inp_roc_5">5-Day ROC (%)</label>
+                <input type="number" step="0.1" id="num_roc_5" />
+              </div>
+              <input type="range" id="inp_roc_5" min="-8" max="8" step="0.1" />
+              <span class="hint">5-day rate of change</span>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="inp_volume_spike">Volume Spike</label>
+                <input type="number" step="0.05" min="0.1" max="4" id="num_volume_spike" />
+              </div>
+              <input type="range" id="inp_volume_spike" min="0.2" max="3.0" step="0.05" />
+              <span class="hint">Volume relative to 20d average</span>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="inp_threshold">Decision Threshold</label>
+                <input type="number" step="0.01" min="0.2" max="0.8" id="num_threshold" value="0.50" />
+              </div>
+              <input type="range" id="inp_threshold" min="0.25" max="0.75" step="0.01" value="0.50" />
+              <span class="hint">Cutoff P(UP) for bullish call</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Output Verdict Panel -->
+        <div class="panel output-panel">
+          <div class="verdict-card" id="verdictCard">
+            <div class="verdict-top">
+              <span class="verdict-model-badge" id="verdictModelName">SVM (Tuned)</span>
+              <span class="verdict-date-badge" id="verdictSourceBadge">Live Custom Input</span>
+            </div>
+
+            <div class="verdict-main">
+              <div>
+                <div class="verdict-caption">Predicted Next-Day Movement</div>
+                <div class="verdict-direction" id="verdictDirection">—</div>
+              </div>
+              <div class="verdict-prob-box">
+                <span class="verdict-prob-label">P(UP)</span>
+                <strong class="verdict-prob-val" id="verdictProb">—</strong>
+              </div>
+            </div>
+
+            <div class="prob-meter-wrap">
+              <div class="prob-meter-labels">
+                <span>Bearish (DOWN)</span>
+                <span id="confidenceLabel">Confidence: —</span>
+                <span>Bullish (UP)</span>
+              </div>
+              <div class="prob-meter">
+                <div class="prob-meter-fill" id="probMeterFill" style="width: 50%"></div>
+                <div class="prob-threshold-pin" id="probThresholdPin" style="left: 50%" title="Decision Threshold"></div>
+              </div>
+            </div>
+
+            <div class="actual-outcome-row" id="actualOutcomeRow" hidden></div>
+          </div>
+
+          <div class="subpanel">
+            <div class="subpanel-head">
+              <h4>All-6-Models Consensus</h4>
+              <span class="consensus-pill" id="consensusPill">—</span>
+            </div>
+            <div class="votes-grid" id="modelVotesGrid"></div>
+          </div>
+
+          <div class="subpanel">
+            <div class="subpanel-head">
+              <h4>Quantitative Signal Drivers</h4>
+            </div>
+            <div class="drivers-list" id="signalDriversList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Historical Price & Signal Backtest Chart -->
+    <section id="chart" class="section">
+      <div class="section-header">
+        <div>
+          <h2>^NSEI Price History &amp; Model Signal Overlay</h2>
+          <p class="section-sub">Chronological out-of-sample test sessions showing closing price, 20-day moving average, and live model directional calls.</p>
+        </div>
+        <div class="chart-controls">
+          <div class="seg-group" id="rangeButtons">
+            <button type="button" class="seg-btn" data-limit="60">60D</button>
+            <button type="button" class="seg-btn active" data-limit="120">120D</button>
+            <button type="button" class="seg-btn" data-limit="200">200D</button>
+          </div>
+          <label class="toggle-chip">
+            <input type="checkbox" id="toggleMa20" checked />
+            <span>MA 20</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="toggleSignals" checked />
+            <span>SVM Signals</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel chart-panel">
+        <div class="chart-wrap">
+          <canvas id="priceChart" height="340"></canvas>
+          <div class="chart-tooltip" id="chartTooltip" hidden></div>
+        </div>
+        <div class="chart-legend">
+          <span><i class="dot dot-price"></i> ^NSEI Close</span>
+          <span><i class="dot dot-ma"></i> MA 20</span>
+          <span><i class="dot dot-up"></i> Predicted UP &amp; Correct</span>
+          <span><i class="dot dot-miss"></i> Predicted UP &amp; Missed</span>
+          <span class="legend-note">Click any point on the chart to load that session into the Live Predictor</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Model Comparison & Precision-Recall Benchmark -->
+    <section id="benchmark" class="section">
+      <div class="section-header">
+        <div>
+          <h2>Model Comparison &amp; Precision-Recall Benchmark</h2>
+          <p class="section-sub">Evaluated on chronological out-of-sample test split with TimeSeriesSplit (5-fold) GridSearchCV tuning. Ranked by Precision for reliable trading decisions.</p>
+        </div>
+      </div>
+
+      <div class="benchmark-grid">
+        <div class="panel table-panel">
+          <div class="table-scroll">
+            <table class="data-table" id="leaderboardTable">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Type</th>
+                  <th>Accuracy</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1 Score</th>
+                  <th>ROC AUC</th>
+                  <th>Best Hyperparameters</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel cm-panel">
+          <div class="panel-header">
+            <h3 id="cmTitle">SVM (Tuned) — Test Diagnostics</h3>
+          </div>
+          <div class="cm-grid" id="confusionMatrixGrid"></div>
+          <div class="insight-callout">
+            <strong>Why Precision Beats Raw Accuracy:</strong>
+            In directional trading, false-positive UP signals lead directly to losing entries.
+            Tuned SVM achieves the highest precision while keeping balanced recall, outperforming overconfident high-recall baselines.
+          </div>
+          <div id="precisionBarChart" class="mini-bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EDA & Feature Importance -->
+    <section id="eda" class="section">
+      <div class="section-header">
+        <div>
+          <h2>Exploratory Data Analysis &amp; Feature Importance</h2>
+          <p class="section-sub">Computed directly from <code>NSEI_Featured.csv</code> and the tuned Random Forest ensemble.</p>
+        </div>
+      </div>
+
+      <div class="eda-grid">
+        <div class="panel">
+          <h3>RSI Zone Upward Reversal Probabilities</h3>
+          <p class="panel-desc">Historical next-day UP probability across RSI momentum regimes.</p>
+          <div class="rsi-zones" id="rsiZonesGrid"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Top Random Forest Feature Importances</h3>
+          <p class="panel-desc">Relative predictive contribution across the 50 shifted features.</p>
+          <div class="hbar-list" id="importanceBars"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Top Target Correlations (|r|)</h3>
+          <p class="panel-desc">Absolute correlation with next-day Target_Direction.</p>
+          <div class="hbar-list" id="correlationBars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Project Team & Academic Info -->
+    <section id="team" class="section">
+      <div class="panel team-panel">
+        <div class="team-header">
+          <div>
+            <div class="eyebrow" id="projectInstitution">Chitkara University, Punjab • Dept. of CSE (AI &amp; ML)</div>
+            <h2>Project Team &amp; Documentation</h2>
+            <p class="section-sub" id="projectCourse">Course: Supervised and Unsupervised Learning [24CAI0203] • January – June, 2026</p>
+          </div>
+          <div class="team-badge">4 Contributors</div>
+        </div>
+        <div class="team-grid" id="teamGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Stock Market Movement Prediction (^NSEI) • Connected to Live Scikit-Learn &amp; XGBoost Inference API</span>
+      <span>Chitkara University • CSE (AI &amp; ML)</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
